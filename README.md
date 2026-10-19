@@ -1,6 +1,6 @@
 # Adaptive Multimodal Orchestration Evaluation
 
-Evaluation code and released artifacts for the IEEE Access manuscript
+Evaluation code and released artifacts for the manuscript
 "Fusion Admission Control: Certified Reference-Preserving Selection of
 Multimodal Policies Under Reliability Shift."
 
@@ -104,6 +104,44 @@ the MIntRec2.0 release.
 The complete artifact is
 `experiments/results/cav_portfolio_mintrec2_external.json`; the locked
 protocol hash is `experiments/protocols/mintrec2_external_locked.json`.
+Run it single-threaded for bit-for-bit reproducibility:
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+```
+
+With multi-threaded BLAS the learned gate's test accuracy varies between
+0.3232 and 0.3281 across runs; its development-split evidence (71 benefits,
+41 harms) and the selected path are identical in every run.
+
+## Quality-aware challengers: QMF- and PDF-style fusion
+
+`framework/sota_adapted_fusion.py` adds decision-level adaptations of two
+quality-aware dynamic fusion methods, QMF (Zhang et al., ICML 2023) and
+Predictive Dynamic Fusion (Cao et al., ICML 2024). Both keep the original
+weighting rule but, like every other candidate here, operate on frozen
+per-modality probabilities and train only their confidence head on
+out-of-fold training predictions. They are adaptations, not reproductions
+of the end-to-end models.
+
+```bash
+python -m unittest tests/test_sota_adapted_fusion.py
+python experiments/sota_adapted_baselines.py          # strict 40/30/30, four domains
+python experiments/mintrec2_sota_adapted.py \
+  --data-dir <MIntRec2.0>/in-scope \
+  --audio experiments/results/mintrec2_wavlm_summary.npz \
+  --vision experiments/results/mintrec2_swin_summary.npz
+```
+
+`sota_adapted_baselines.py` reruns the unchanged strict protocol, reproduces
+the original three-candidate portfolio exactly, and adds an extended
+five-candidate portfolio plus naive calibration-accuracy selectors for both
+libraries (`experiments/results/sota_adapted_baselines.json`).
+`mintrec2_sota_adapted.py` rebuilds the locked MIntRec2.0 pipeline, adds the
+two challengers, and reports exact McNemar tests and paired bootstrap
+intervals (`experiments/results/mintrec2_sota_adapted.json`). These
+challengers were added after the locked MIntRec2.0 evaluation, so their
+MIntRec2.0 results are post-hoc comparisons.
 
 ## Earlier H-CAV local ablation
 

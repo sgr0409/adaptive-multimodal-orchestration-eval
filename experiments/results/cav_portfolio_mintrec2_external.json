@@ -22,36 +22,36 @@
     "minimum_decisive_switches": 5,
     "calibration_mode": "official_dev_independent_exact",
     "selected_path": "learned_gating",
-    "selected_lower_accuracy_gain": 0.0027526881734332128,
-    "selected_total_variation_radius": 0.0013763440867166064,
+    "selected_lower_accuracy_gain": 0.0027526881734332115,
+    "selected_total_variation_radius": 0.0013763440867166057,
     "candidate_evidence": {
       "confidence_weighted": {
         "name": "confidence_weighted",
         "n_examples": 1106,
-        "switches": 72,
-        "benefits": 4,
-        "harms": 27,
-        "neutral_switches": 41,
+        "switches": 77,
+        "benefits": 3,
+        "harms": 28,
+        "neutral_switches": 46,
         "decisive_switches": 31,
         "corrected_alpha_per_component": 0.008333333333333333,
-        "lower_decisive_probability": 0.01749745809980003,
-        "lower_benefit_probability": 0.02611504219018601,
-        "lower_accuracy_gain": -0.01658356438680545,
+        "lower_decisive_probability": 0.017497458099800023,
+        "lower_benefit_probability": 0.013496232578997637,
+        "lower_accuracy_gain": -0.01702515857168769,
         "certified_total_variation_radius": 0.0,
         "admissible": false
       },
       "stacking": {
         "name": "stacking",
         "n_examples": 1106,
-        "switches": 607,
+        "switches": 606,
         "benefits": 70,
-        "harms": 73,
-        "neutral_switches": 464,
-        "decisive_switches": 143,
+        "harms": 69,
+        "neutral_switches": 467,
+        "decisive_switches": 139,
         "corrected_alpha_per_component": 0.008333333333333333,
-        "lower_decisive_probability": 0.10613029303754218,
-        "lower_benefit_probability": 0.38751980664374625,
-        "lower_accuracy_gain": -0.02387511176363723,
+        "lower_decisive_probability": 0.1028175985310696,
+        "lower_benefit_probability": 0.39968772049359724,
+        "lower_accuracy_gain": -0.02062773536405152,
         "certified_total_variation_radius": 0.0,
         "admissible": false
       },
@@ -64,10 +64,10 @@
         "neutral_switches": 158,
         "decisive_switches": 112,
         "corrected_alpha_per_component": 0.008333333333333333,
-        "lower_decisive_probability": 0.08063932136878918,
+        "lower_decisive_probability": 0.08063932136878914,
         "lower_benefit_probability": 0.5170679026479172,
-        "lower_accuracy_gain": 0.0027526881734332128,
-        "certified_total_variation_radius": 0.0013763440867166064,
+        "lower_accuracy_gain": 0.0027526881734332115,
+        "certified_total_variation_radius": 0.0013763440867166057,
         "admissible": true
       }
     }
@@ -87,15 +87,15 @@
       "stacking": {
         "name": "stacking",
         "n_examples": 1106,
-        "switches": 607,
+        "switches": 606,
         "benefits": 70,
-        "harms": 73,
-        "neutral_switches": 464,
-        "decisive_switches": 143,
+        "harms": 69,
+        "neutral_switches": 467,
+        "decisive_switches": 139,
         "corrected_alpha_per_component": 0.025,
-        "lower_decisive_probability": 0.11007509916097949,
-        "lower_benefit_probability": 0.40506308106157823,
-        "lower_accuracy_gain": -0.020900381532369294,
+        "lower_decisive_probability": 0.10670591123244194,
+        "lower_benefit_probability": 0.4175966463835932,
+        "lower_accuracy_gain": -0.01758584987249566,
         "certified_total_variation_radius": 0.0,
         "admissible": false
       }
@@ -103,42 +103,42 @@
   },
   "test_metrics": {
     "equal_weight": {
-      "accuracy": 0.2818494835218888,
-      "macro_f1": 0.2361460138180686,
+      "accuracy": 0.2803738317757009,
+      "macro_f1": 0.23524191119754162,
       "n": 2033
     },
     "confidence_weighted": {
       "accuracy": 0.2597147073290703,
-      "macro_f1": 0.21685785663121174,
+      "macro_f1": 0.21654840855677265,
       "n": 2033
     },
     "stacking": {
-      "accuracy": 0.28873585833743237,
-      "macro_f1": 0.266791542754596,
+      "accuracy": 0.2867683226758485,
+      "macro_f1": 0.264187453513521,
       "n": 2033
     },
     "learned_gating": {
-      "accuracy": 0.3280865715691097,
-      "macro_f1": 0.2757756616910509,
+      "accuracy": 0.32316773241515,
+      "macro_f1": 0.2716432324896925,
       "n": 2033
     },
     "cav_portfolio": {
-      "accuracy": 0.3280865715691097,
-      "macro_f1": 0.2757756616910509,
+      "accuracy": 0.32316773241515,
+      "macro_f1": 0.2716432324896925,
       "n": 2033
     },
     "cav_transfer_stacking": {
-      "accuracy": 0.2818494835218888,
-      "macro_f1": 0.2361460138180686,
+      "accuracy": 0.2803738317757009,
+      "macro_f1": 0.23524191119754162,
       "n": 2033
     }
   },
   "test_accuracy_gaps_vs_equal_weight": {
     "equal_weight": 0.0,
-    "confidence_weighted": -0.022134776192818506,
-    "stacking": 0.00688637481554355,
-    "learned_gating": 0.046237088047220876,
-    "cav_portfolio": 0.046237088047220876,
+    "confidence_weighted": -0.020659124446630595,
+    "stacking": 0.006394490900147598,
+    "learned_gating": 0.0427939006394491,
+    "cav_portfolio": 0.0427939006394491,
     "cav_transfer_stacking": 0.0
   },
   "test_ids": [
@@ -2175,5 +2175,6 @@
     "dia1335_utt24",
     "dia1335_utt25",
     "dia1335_utt26"
-  ]
+  ],
+  "determinism_note": "Regenerated single-threaded (OMP/OPENBLAS/MKL/VECLIB_NUM_THREADS=1), which is bit-for-bit reproducible. Multi-threaded BLAS changes test predictions by a few examples (learned-gating test accuracy 0.3232-0.3281 across runs); the development-split evidence and the selected path are identical in every run."
 }
