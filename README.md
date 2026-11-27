@@ -1,220 +1,284 @@
-# Adaptive Multimodal Orchestration Evaluation
+# Multimodal Fusion Admission Control Evaluation
 
-Evaluation code and released artifacts for the manuscript
-"Fusion Admission Control: Certified Reference-Preserving Selection of
-Multimodal Policies Under Reliability Shift."
+Evaluation code and recorded results for the manuscript **“Fusion Admission
+Control: Selecting Multimodal Policies with a Protected Reference.”** The
+current manuscript is prepared for **Machine Learning and Knowledge
+Extraction (MAKE), MDPI**. This is a manuscript preparation, not a claim of
+acceptance or publication.
 
-The repository compares equal-weight, confidence-weighted, a naive accuracy
-selector, stacking, learned gating, CAV-Portfolio, and the earlier local
-H-CAV ablation across two generated text/image/telemetry domains, two
-naturally sourced image--text datasets with injected corruption (CrisisMMD
-and MM-IMDb), and a fifth, naturally sourced three-modality domain with no
-injected corruption (MIntRec2.0, text/audio/video). It also includes
-S-CAVA, an anytime-valid admission controller for continuously arriving
-calibration labels, alongside CAV-Portfolio's fixed-horizon controller.
-Random train/test partitions are overlapping sensitivity analyses, not
-independent replications.
+The study asks when a proposed fusion policy should replace a named
+reference, and when insufficient calibration evidence should leave that
+reference unchanged. It compares fixed fusion policies, calibration-accuracy
+selection, and CAV-Portfolio across five domains:
 
-## CAV-Portfolio architecture
+| Domain | Modalities | Evaluation setting |
+| --- | --- | --- |
+| Equipment triage | Text, rendered image, telemetry | Generated data with controlled degradation |
+| IT incident triage | Text, rendered image, telemetry | Generated data with controlled degradation |
+| CrisisMMD | Text, image | Naturally sourced content with injected corruption |
+| MM-IMDb | Text, image | Naturally sourced content with injected corruption |
+| MIntRec2.0 | Text, audio, video | Official benchmark split; no injected corruption |
 
-`framework/cav_portfolio_guard.py` implements candidate-agnostic,
-reference-preserving selection from a fixed fusion-policy portfolio. Equal
-weighting is the protected reference; the evaluated candidates are
-confidence weighting, stacking, and learned gating. For every candidate, the
-guard counts paired benefits and harms relative to the reference. For each
-candidate, paired accuracy gain is written as `q * (2 * theta - 1)`, where
-`q` is decisive-comparison probability and `theta` is candidate benefit
-probability conditional on a decisive comparison. Separate one-sided
-Clopper--Pearson lower bounds for `q` and `theta`, Bonferroni-corrected across
-both components and all fixed candidates, produce a simultaneous lower
-confidence bound on population accuracy gain. A candidate is admissible only
-when it has at least five decisive comparisons and this gain bound is
-positive. The selected path maximizes certified gain; if none is admitted,
-inference reproduces equal weighting.
+The original challenger library contains confidence weighting, stacking,
+and learned gating/routing. The extended library adds probability-level
+candidates inspired by QMF and Predictive Dynamic Fusion (PDF). Both use
+equal weighting as the protected reference. S-CAVA provides a sequential
+alternative for accumulating paired evidence.
 
-Because the paired accuracy contrast lies in `[-1, 1]`, a selected lower gain
-bound `G_L` also certifies non-degradation for deployment paired-outcome
-distributions within total-variation radius `G_L / 2` of calibration. This is
-a quantified local shift statement, not protection under arbitrary shift.
-
-The primary 50/50 sensitivity study uses two leakage barriers. Base scorers
-first produce five-fold out-of-fold predictions; stacking and learned gating
-then receive a second stratified cross-fit, so portfolio evidence never scores
-a meta-learner on an example used to fit that meta-learner. These results are
-labelled descriptive because repeated folds share training data. The strict
-study uses disjoint 40/30/30 training/calibration/test splits. Candidate
-models are fixed before calibration labels are read, and the final test labels
-are opened only after the portfolio path is frozen.
-
-Run the selector tests and both evaluations with:
+## Setup and tests
 
 ```bash
-python -m unittest tests/test_cav_portfolio_guard.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+Dataset preparation and domain-specific experiments live under `data*/`
+and `experiments/`. Full training evaluations require the appropriate
+benchmark data and pretrained feature encoders; the unit tests do not
+require downloading those datasets.
+
+The companion manuscript is maintained in
+[ai-spm-guardrail-paper](https://github.com/sgr0409/ai-spm-guardrail-paper),
+under `adaptive-multimodal-orchestration/mdpi/`. That preparation contains
+the MDPI source, figures, compact evidence, and additional statistical-rule
+replays. Earlier paper preparations are retained separately.
+
+## CAV-Portfolio: fixed-sample admission
+
+`framework/cav_portfolio_guard.py` selects among fixed challengers using
+paired outcomes against a reference. A benefit means only the challenger
+is correct; a harm means only the reference is correct. Neutral outcomes
+include agreements and disagreements where both policies are wrong.
+
+For each challenger, population accuracy gain factorises as
+`G = q * (2 * theta - 1)`, where `q` is the decisive-event probability and
+`theta` is the benefit probability conditional on a decisive event. The
+implementation combines separate one-sided Clopper–Pearson lower bounds
+for these probabilities, with Bonferroni correction over both components
+and all declared challengers.
+
+A challenger is admitted only when it has at least five decisive examples
+and a positive product. The selector chooses the largest positive
+certificate, using declared candidate order for exact ties. Otherwise it
+reproduces the reference's predictions and probabilities.
+
+**Certificate scope:** under fixed policies independent of an i.i.d.
+calibration sample, the product is a simultaneous population-gain lower
+bound for **admitted challengers**. A negative value stored in
+`lower_accuracy_gain` is a screening score, not generally a valid negative
+gain lower bound. The guarantee does not require every realised test gain
+to exceed its calibration certificate, and it does not control macro-F1
+or subgroup accuracy.
+
+A positive certificate `G_L` also yields a local paired-outcome
+total-variation radius `G_L / 2`. This does not establish that an actual
+deployment shift falls within that radius or protect against arbitrary
+shift. Exact reference fallback preserves the reference under any
+input distribution.
+
+```bash
 python experiments/cav_portfolio_multidomain.py
 python experiments/cav_portfolio_independent_calibration.py
 python experiments/cav_portfolio_evidence_sensitivity.py
 python experiments/cav_portfolio_certificate_audit.py
 ```
 
-Complete partition-level evidence, selected paths, split indices, comparisons
-against every constituent candidate, and the unattainable test-oracle ceiling
-are stored in:
+The 50/50 study uses out-of-fold modality predictions and a second
+meta-learner cross-fit. It is descriptive because folds share training
+data. The 40/30/30 study separates model training, calibration, and final
+testing within each partition. Test outcomes are not used to choose the
+portfolio path. Neither disjointness nor class stratification alone
+establishes the theorem's i.i.d. population-sampling assumptions.
+
+Partition evidence and metrics are recorded in:
 
 - `experiments/results/cav_portfolio_multidomain.json`
 - `experiments/results/cav_portfolio_independent_calibration.json`
 - `experiments/results/cav_portfolio_evidence_sensitivity.json`
 - `experiments/results/cav_portfolio_certificate_audit.json`
 
-## S-CAVA: anytime fusion admission
+The certificate audit in this repository compares CAV with Hoeffding.
+The revised manuscript adds exact paired testing and a specified empirical
+Bernstein bound through stored-count replays in its source package. Exact
+paired testing also admits challengers in all 60 generated-domain
+partitions and admits more of the small extended-library image–text gains.
+The two-part certificate is therefore not claimed to be necessary or
+optimal for detecting improvement.
 
-`framework/sequential_cav_admission.py` implements an anytime-valid
-alternative to CAV-Portfolio's fixed-horizon certificate for continuously
-arriving calibration labels. For each candidate, a finite mixture of
-likelihood-ratio e-processes over benefit probabilities in `(0.5, 1)` is
-accumulated over decisive paired outcomes only; neutral outcomes leave every
-e-value unchanged. A candidate is admitted the first time its e-value
-crosses `J / alpha` and its path is frozen; this is anytime-valid (safe under
-arbitrary, data-dependent stopping) by Ville's inequality applied to each
-candidate's e-process, with a union bound across candidates.
+## Quality-aware challengers: inspired implementations
+
+`framework/sota_adapted_fusion.py` contains two related challengers that
+consume the same frozen modality probability vectors as the other policies:
+
+- **QMF-inspired (`qmf_style`)** fits a correctness-probability head on
+  maximum probability, normalised entropy, and top-two margin, then pools
+  weighted modality log-probabilities. It substitutes this head for QMF's
+  energy-based uncertainty and ranking objective.
+- **PDF-inspired (`pdf_style`)** predicts modality cross-entropy loss with
+  ridge heads and combines derived confidence terms with inverse-entropy
+  weighting. Its loss features and relative calibration differ from the
+  original PDF model.
+
+These are not reproductions of the published end-to-end QMF/PDF models;
+their results do not establish state-of-the-art performance against those
+models. Internal class and artifact names retain the `_style` identifiers
+for compatibility with the recorded evaluations.
 
 ```bash
-python -m unittest tests/test_sequential_cav_admission.py
-python experiments/sequential_cav_admission_audit.py
+python experiments/sota_adapted_baselines.py
 ```
 
-The audit artifact `experiments/results/sequential_cav_admission_audit.json`
-records a 12,000-stream randomized-order replay of the strict-profile
-calibration evidence and a 40,000-stream null simulation (20,000 each at two
-horizons) confirming empirical false-admission rates stay under the
-theorem's familywise bound.
+This reruns the four-domain 40/30/30 protocol, retaining the original
+three-challenger portfolio and adding the extended five-challenger library.
+It also evaluates naive calibration-accuracy selection for both libraries.
+The complete artifact is `experiments/results/sota_adapted_baselines.json`.
 
-## MIntRec2.0: locked natural three-modality validation
+## MIntRec2.0: original locked protocol and post-hoc extension
 
-`experiments/summarize_mintrec2_features.py` and
-`experiments/cav_portfolio_mintrec2_external.py` evaluate the same fixed
-selector on the official MIntRec2.0 text/audio/video split -- a naturally
-sourced three-modality benchmark with no injected corruption, used to test
-generalization beyond the two-modality natural domains (CrisisMMD,
-MM-IMDb). The protocol (candidate library, `alpha`, minimum decisive count)
-is hashed and locked before development labels certify a path, and test
-labels are read only after both selector fits complete. Official MIntRec2.0
-TSV splits and WavLM/Swin features are not redistributed; obtain them from
-the MIntRec2.0 release.
+`experiments/cav_portfolio_mintrec2_external.py` evaluates the original
+three-challenger library on the official text/audio/video splits. The
+original protocol was hashed before its first test evaluation; its
+settings are in `experiments/protocols/mintrec2_external_locked.json`.
+The selector reads development labels, and the original script reads test
+labels only after selector fitting.
 
-The complete artifact is
-`experiments/results/cav_portfolio_mintrec2_external.json`; the locked
-protocol hash is `experiments/protocols/mintrec2_external_locked.json`.
-Run it single-threaded for bit-for-bit reproducibility:
+MIntRec2.0 uses a **hard logistic-regression router**, rather than the small
+soft gate used in the four corruption domains. Fusion heads are trained
+on a dialogue-disjoint hold-out within the official training split; base
+models are then refitted on the full training split. This is a different
+gating implementation, not a replication of the soft-gate architecture.
+
+Obtain the official TSV splits and WavLM/Swin features from the benchmark
+providers; they are not redistributed here. The feature preparation
+script is `experiments/summarize_mintrec2_features.py`. Before either
+MIntRec2.0 evaluation, use single-threaded numerical libraries:
 
 ```bash
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
-```
-
-With multi-threaded BLAS the learned gate's test accuracy varies between
-0.3232 and 0.3281 across runs; its development-split evidence (71 benefits,
-41 harms) and the selected path are identical in every run.
-
-## Quality-aware challengers: QMF- and PDF-style fusion
-
-`framework/sota_adapted_fusion.py` adds decision-level adaptations of two
-quality-aware dynamic fusion methods, QMF (Zhang et al., ICML 2023) and
-Predictive Dynamic Fusion (Cao et al., ICML 2024). Both keep the original
-weighting rule but, like every other candidate here, operate on frozen
-per-modality probabilities and train only their confidence head on
-out-of-fold training predictions. They are adaptations, not reproductions
-of the end-to-end models.
-
-```bash
-python -m unittest tests/test_sota_adapted_fusion.py
-python experiments/sota_adapted_baselines.py          # strict 40/30/30, four domains
+python experiments/cav_portfolio_mintrec2_external.py \
+  --data-dir <MIntRec2.0>/in-scope \
+  --audio experiments/results/mintrec2_wavlm_summary.npz \
+  --vision experiments/results/mintrec2_swin_summary.npz \
+  --protocol experiments/protocols/mintrec2_external_locked.json \
+  --output experiments/results/cav_portfolio_mintrec2_external.json
 python experiments/mintrec2_sota_adapted.py \
   --data-dir <MIntRec2.0>/in-scope \
   --audio experiments/results/mintrec2_wavlm_summary.npz \
   --vision experiments/results/mintrec2_swin_summary.npz
 ```
 
-`sota_adapted_baselines.py` reruns the unchanged strict protocol, reproduces
-the original three-candidate portfolio exactly, and adds an extended
-five-candidate portfolio plus naive calibration-accuracy selectors for both
-libraries (`experiments/results/sota_adapted_baselines.json`).
-`mintrec2_sota_adapted.py` rebuilds the locked MIntRec2.0 pipeline, adds the
-two challengers, and reports exact McNemar tests and paired bootstrap
-intervals (`experiments/results/mintrec2_sota_adapted.json`). These
-challengers were added after the locked MIntRec2.0 evaluation, so their
-MIntRec2.0 results are post-hoc comparisons.
+The deterministic recorded evaluation gives reference accuracy `0.2804`
+and learned-routing accuracy `0.3232`, with development evidence of 71
+benefits and 41 harms. Earlier multi-threaded runs produced different test
+metrics; use the metrics and paired counts from the same artifact.
+Single-thread settings improve reproducibility in the recorded environment
+but do not promise bit-identical results across platforms.
+
+The expanded script adds the inspired challengers and reports exact
+McNemar tests and paired bootstrap intervals. Its QMF-inspired candidate
+reaches test accuracy `0.4009`. The extension was designed after the
+original evaluation, so it is **post-hoc**: its test set is not a fresh
+hold-out, and candidate exploration is not undone by freezing a final
+library. Utterance-level test intervals and p-values are nominal,
+descriptive calculations; they do not account for dialogue clustering.
+
+Artifacts:
+
+- `experiments/results/cav_portfolio_mintrec2_external.json`
+- `experiments/results/mintrec2_sota_adapted.json`
+
+## S-CAVA: sequential admission
+
+`framework/sequential_cav_admission.py` accumulates a fixed mixture of
+likelihood-ratio e-processes over decisive paired outcomes. Neutral
+outcomes do not change the e-value. At the first threshold crossing
+`E >= J / alpha`, it selects the crossing challenger with the largest
+e-value and freezes that choice.
+
+The familywise guarantee controls admission of challengers whose benefit
+probability, conditional on the observed history and a decisive event,
+is at most one half at each step. It requires this conditional null in
+the observed label order, including the effect of delayed or selectively
+acquired labels. Optional stopping is allowed under that assumption;
+arbitrary label arrival alone does not establish it. The e-value is not
+a gain magnitude certificate, and the rule does not revoke an admitted
+policy after later deterioration.
+
+```bash
+python experiments/sequential_cav_admission_audit.py
+```
+
+`experiments/results/sequential_cav_admission_audit.json` records 12,000
+randomised replays and 40,000 fair-null streams. The null false-admission
+rates are `3.215%` and `3.41%`, consistent with the 5% bound in those
+simulations. Replays independently permute each challenger's stored
+counts; they are not joint example-level production traces. Some
+CrisisMMD replay orders admit a challenger, so the audit should not be
+summarised as no admissions on natural content.
+
+## Reading the evidence
+
+- Repeated partitions overlap and measure split sensitivity, not independent
+  replication. Do not pool them into an independent-replication claim.
+- Generated-domain headline accuracy uses the two-degraded-modality test
+  subset, while calibration uses the full mixture. The certificate does
+  not establish a subgroup gain; full-test metrics are stored separately.
+- Naturally sourced image–text content has injected degradation. The
+  experiments do not provide prospective natural-failure validation.
+- The candidate's predictive gain and the admission rule's decision are
+  different outcomes. Fallback can protect a reference while leaving useful
+  gains unclaimed; admission does not imply the best policy was selected.
+- Recorded result files under `experiments/**/results/` provide the evidence
+  for manuscript numbers. Keep protocol, numerical environment, metrics,
+  and paired counts consistent when reporting them.
 
 ## Earlier H-CAV local ablation
 
-`framework/cav_guard_fusion.py` implements both the global ablation and the
-hierarchical architecture. Stage I enables confidence weighting only when
-five-fold OOF benefit/harm evidence satisfies
-`Pr(theta > 0.5 | B, H) >= 0.95` under a uniform Beta prior. Stage II learns a
-logistic benefit score on decisive switches from 19 label-free,
-modality-order-invariant features: conflict, confidence dispersion, entropy,
-pairwise Jensen--Shannon divergence, and reference/candidate probability
-geometry. A score threshold is admitted only when it contains at least five
-decisive calibration examples and its Bonferroni-corrected, one-sided exact
-Clopper--Pearson lower benefit bound exceeds `0.5`.
+`framework/cav_guard_fusion.py` retains the earlier global and hierarchical
+ablations. The global stage enables confidence weighting from a uniform
+Beta-prior benefit/harm calculation. The local stage fits a logistic benefit
+score on decisive switches and calibrates a predeclared score-threshold
+grid with minimum evidence and Bonferroni-corrected exact benefit bounds.
+These are separate procedures from CAV-Portfolio.
 
-Passing an independent calibration sample to
-`HierarchicalCAVGuardFusion.fit` activates the finite-sample calibration mode
-under the assumptions documented in the class. The primary 50/50 experiment
-uses inner cross-fitted scores for data efficiency and labels those results
-`cross_fitted_descriptive`; they are not presented as a formal guarantee.
-The independent-calibration validation uses domain-stratified 40/30/30
-training/calibration/test splits, a fixed predeclared threshold grid
-`{0.5, 0.6, 0.7, 0.8, 0.9}`, and mandatory equal-weight fallback when no
-local region is certified. One shared guard is trained and calibrated on the
-pooled four-domain mixture while each domain retains its own base scorers.
-Test labels, degradation annotations, and OOD flags are not accepted at
-prediction time. Rejected instances reproduce equal weighting.
-
-Run its unit tests and the retained ablation evaluations with:
+The 50/50 cross-fitted evidence is descriptive. Independent-calibration
+interpretations require the assumptions documented in the implementation;
+disjointness alone is not sufficient. The pooled 40/30/30 experiment and
+leave-one-domain-out experiment are retained for comparison.
 
 ```bash
-python -m unittest tests/test_cav_guard_fusion.py \
-  tests/test_cav_guard_independent_calibration.py \
-  tests/test_cav_guard_leave_one_domain_out.py
 python experiments/cav_guard_multidomain.py
 python experiments/cav_guard_pooled_independent_calibration.py
 python experiments/cav_guard_leave_one_domain_out.py
 ```
 
-The complete partition-level artifacts are
-`experiments/results/cav_guard_multidomain.json` and
-`experiments/results/cav_guard_pooled_independent_calibration.json`. The
-latter records every split index; the 30 calibration/test pairs are disjoint
-within partitions, although repeated partitions overlap and remain a
-sensitivity analysis.
+Artifacts:
 
-## Leave-one-domain-out transfer
+- `experiments/results/cav_guard_multidomain.json`
+- `experiments/results/cav_guard_pooled_independent_calibration.json`
+- `experiments/results/cav_guard_leave_one_domain_out.json`
 
-`experiments/cav_guard_leave_one_domain_out.py` tests transfer of the fusion
-control policy rather than zero-shot transfer of each underlying task. For
-each target domain, its task-specific base scorers are fit on its 40% training
-split, but the global gate, local benefit model, and fixed-grid calibration
-threshold use only the other three domains. No target-domain example enters
-guard training or calibration; its reserved calibration split is unused.
+In the leave-one-domain-out experiment, task-specific base models use the
+target domain's training split, but guard training and calibration use only
+the other three domains. The reserved target calibration split is unused.
+This tests transfer of a fusion-control policy, not zero-shot task transfer.
 
-The complete audit artifact is
-`experiments/results/cav_guard_leave_one_domain_out.json`. It stores every
-split index, source-domain list, explicit zero target-domain guard sample
-counts, 120 held-out evaluations, and the fixed seed-42 audit.
+## CAV diagnostic
 
-## Exact CAV diagnostic
-
-For equal-weight (EW) and confidence-weighted (CW) fusion, the released
-diagnostic computes
+For equal weighting (EW) and positive convex confidence weighting (CW),
+with consistent tie handling and unique modality argmaxes, the diagnostic
+computes the accounting identity:
 
 ```text
 Acc(CW) - Acc(EW) = C * A * V
 ```
 
-where `C` is modality-prediction conflict rate, `A` is the probability that
-CW changes EW's decision given conflict, and `V` is the signed correctness
-advantage on changed decisions. It also reports confidence-ranking lift,
-10,000 paired bootstrap resamples, and a 5,000-permutation
-reliability-alignment comparator.
+Here `C` is the modality-conflict rate, `A` the share of conflicts where CW
+changes the EW prediction, and `V` the mean paired correctness difference
+on those switches. The unanimity premise need not hold for unrestricted
+stackers or routers. The identity is not a causal explanation.
 
 ```bash
 python experiments/reliability_complementarity_decomposition.py \
@@ -224,23 +288,10 @@ python experiments/reliability_complementarity_decomposition.py \
   --output experiments/results/reliability_complementarity_decomposition.json
 ```
 
-`framework/fusion_diagnostics.py` computes the same exact identity inside
-each partition in the four `robustness_multiseed.py` experiments.
-
-## Setup
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Dataset preparation and domain-specific experiments live under `data*/` and
-`experiments/`. The final JSON results committed under each domain's
-`results/` directory are the source of truth for manuscript numbers.
-
-The companion paper source is in the `adaptive-multimodal-orchestration/`
-module of the `ai-spm-guardrail-paper` repository.
+`framework/fusion_diagnostics.py` also supplies the per-partition
+factorisation in the four `robustness_multiseed.py` experiments. The older
+50/50 diagnostic and the 40/30/30 selection study have different data
+allocations; their numerical gains should not be combined.
 
 ## License
 
