@@ -2,14 +2,14 @@
 
 Evaluation code and recorded results for the manuscript **“Fusion Admission
 Control: Selecting Multimodal Policies with a Protected Reference.”** The
-current manuscript is prepared for **Machine Learning and Knowledge
-Extraction (MAKE), MDPI**. This is a manuscript preparation, not a claim of
-acceptance or publication.
+current local manuscript is being revised for **PLOS ONE**, following the
+MAKE preparation. This is a working research revision, not a claim of
+submission, acceptance or publication.
 
 The study asks when a proposed fusion policy should replace a named
 reference, and when insufficient calibration evidence should leave that
 reference unchanged. It compares fixed fusion policies, calibration-accuracy
-selection, and CAV-Portfolio across five domains:
+selection, and CAV-Portfolio across six domains:
 
 | Domain | Modalities | Evaluation setting |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ selection, and CAV-Portfolio across five domains:
 | CrisisMMD | Text, image | Naturally sourced content with injected corruption |
 | MM-IMDb | Text, image | Naturally sourced content with injected corruption |
 | MIntRec2.0 | Text, audio, video | Official benchmark split; no injected corruption |
+| MVSA-Single | Text, image | Native QMF/PDF evaluation with five training seeds |
 
 The original challenger library contains confidence weighting, stacking,
 and learned gating/routing. The extended library adds probability-level
@@ -41,9 +42,43 @@ require downloading those datasets.
 
 The companion manuscript is maintained in
 [ai-spm-guardrail-paper](https://github.com/sgr0409/ai-spm-guardrail-paper),
-under `adaptive-multimodal-orchestration/mdpi/`. That preparation contains
-the MDPI source, figures, compact evidence, and additional statistical-rule
-replays. Earlier paper preparations are retained separately.
+under `adaptive-multimodal-orchestration/plos/`. That preparation contains
+the current PLOS ONE source, PDF, supporting information, figures,
+compact evidence, and statistical-rule replays. Earlier preparations are
+retained separately.
+
+## Historical development notes
+
+The following dated notes describe earlier stages. Current five-seed results
+and final review records are in the companion `plos/verification/` directory.
+
+### Retrospective baseline and dialogue audit (27 November 2026)
+
+The current local revision adds optional per-example prediction export to
+`experiments/mintrec2_sota_adapted.py` (`--prediction-output FILE.npz`),
+unimodal test baselines, and a reference selected by unimodal accuracy on
+the training meta-subset. The original two libraries and their selections
+are unchanged. All these additions remain post-hoc.
+
+The rerun reproduces the archived deterministic accuracies and paired
+counts. Text alone reaches **42.25%**, exceeding EW (28.04%), the router
+(32.32%) and the QMF-inspired head (40.09%). No challenger is admitted
+against the stronger text reference. Thus gains over EW are not evidence
+of competitive fusion performance.
+
+`framework/grouped_gain_bounds.py` implements standard weighted-stratum
+Hoeffding and independent-unit empirical Bernstein bounds for paired gains.
+Inputs may be dialogue means, changing the target to equal-dialogue
+utility. The companion paper's audit resamples whole dialogues for its
+pointwise descriptive bootstrap intervals; the conservative calibration
+bounds using 125 development dialogues admit nothing over EW. Neither
+procedure turns reused data into independent prospective validation.
+
+The paper project contains reproducible audit scripts, predictions,
+provenance, minimum-gain threshold comparisons and remaining-work status.
+Original end-to-end QMF/PDF training and a fresh prospective evaluation
+remain outstanding; probability-level inspired heads are not reproductions.
+Local changes are not represented as publicly released until pushed.
 
 ## CAV-Portfolio: fixed-sample admission
 
@@ -181,8 +216,11 @@ McNemar tests and paired bootstrap intervals. Its QMF-inspired candidate
 reaches test accuracy `0.4009`. The extension was designed after the
 original evaluation, so it is **post-hoc**: its test set is not a fresh
 hold-out, and candidate exploration is not undone by freezing a final
-library. Utterance-level test intervals and p-values are nominal,
+library. The archived utterance-level test intervals and p-values are nominal,
 descriptive calculations; they do not account for dialogue clustering.
+The current paper revision adds whole-dialogue resampling and unimodal
+controls as described above; its cluster results do not validate the
+archived utterance-level certificate assumptions.
 
 Artifacts:
 
