@@ -40,17 +40,17 @@ and `experiments/`. Full training evaluations require the appropriate
 benchmark data and pretrained feature encoders; the unit tests do not
 require downloading those datasets.
 
-The companion manuscript is maintained in
-[ai-spm-guardrail-paper](https://github.com/sgr0409/ai-spm-guardrail-paper),
-under `adaptive-multimodal-orchestration/plos/`. That preparation contains
-the current PLOS ONE source, PDF, supporting information, figures,
-compact evidence, and statistical-rule replays. Earlier preparations are
-retained separately.
+## Public reproducibility archive
+
+Versioned code, prediction-level evidence, protocols and statistical-rule
+replays are available in the
+[public reproducibility archive](https://github.com/sgr0409/adaptive-multimodal-orchestration-eval/tree/plos-reproducibility-2026-12-06-r2/reproducibility).
+This archive excludes the manuscript source and PDF.
 
 ## Historical development notes
 
-The following dated notes describe earlier stages. Current five-seed results
-and final review records are in the companion `plos/verification/` directory.
+The following dated notes describe earlier stages. Consult the versioned
+public archive for the subsequent five-seed evaluation and audit records.
 
 ### Retrospective baseline and dialogue audit (27 November 2026)
 
@@ -69,16 +69,15 @@ of competitive fusion performance.
 `framework/grouped_gain_bounds.py` implements standard weighted-stratum
 Hoeffding and independent-unit empirical Bernstein bounds for paired gains.
 Inputs may be dialogue means, changing the target to equal-dialogue
-utility. The companion paper's audit resamples whole dialogues for its
+utility. The dialogue audit resamples whole dialogues for its
 pointwise descriptive bootstrap intervals; the conservative calibration
 bounds using 125 development dialogues admit nothing over EW. Neither
 procedure turns reused data into independent prospective validation.
 
-The paper project contains reproducible audit scripts, predictions,
-provenance, minimum-gain threshold comparisons and remaining-work status.
-Original end-to-end QMF/PDF training and a fresh prospective evaluation
-remain outstanding; probability-level inspired heads are not reproductions.
-Local changes are not represented as publicly released until pushed.
+The versioned public archive contains audit scripts, predictions, provenance
+and minimum-gain threshold comparisons, including the later native QMF/PDF
+evaluation. Probability-level inspired heads remain distinct from native
+end-to-end models. Reused data do not establish fresh prospective validation.
 
 ## CAV-Portfolio: fixed-sample admission
 
@@ -135,8 +134,8 @@ Partition evidence and metrics are recorded in:
 - `experiments/results/cav_portfolio_certificate_audit.json`
 
 The certificate audit in this repository compares CAV with Hoeffding.
-The revised manuscript adds exact paired testing and a specified empirical
-Bernstein bound through stored-count replays in its source package. Exact
+The public reproducibility archive includes exact paired testing and a
+specified empirical Bernstein bound through stored-count replays. Exact
 paired testing also admits challengers in all 60 generated-domain
 partitions and admits more of the small extended-library image–text gains.
 The two-part certificate is therefore not claimed to be necessary or
